@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import random
 import math
 import pickle
+import os
 
 
 
@@ -161,12 +162,12 @@ def func_table(dg,table_type):
 # init node data randomly
 def init_node(dg):
 	for i in range(dg.number_of_nodes()):
-		dg.node[i]['value'] = random.randint(0,1)
+		dg.nodes[i]['value'] = random.randint(0,1)
 # init node with a perticular number
 def init_node_num(dg,num):
 	series = ten2bin(num,N_Node)
 	for i in range(N_Node):
-		dg.node[i]['value'] = series[i]
+		dg.nodes[i]['value'] = series[i]
 
 
 # get the innode of each node 
@@ -190,7 +191,7 @@ def spread(dg,table,step = -1,ignore_attractor = 'mind_attractor'):
 	# add initial value to data
 	origin_val = []
 	for i in range(node_num):
-		origin_val.append(dg.node[i]['value'])
+		origin_val.append(dg.nodes[i]['value'])
 	data.append(origin_val)
 
 	# control the circulates
@@ -207,12 +208,12 @@ def spread(dg,table,step = -1,ignore_attractor = 'mind_attractor'):
 			# get value of it's neighbors
 			b2t = 0
 			for iter,val in enumerate(innodes[i]):
-				b2t += dg.node[val]['value'] * math.pow(2,len(innodes[i])-iter-1)
+				b2t += dg.nodes[val]['value'] * math.pow(2,len(innodes[i])-iter-1)
 			next_val.append(table[i][b2t])
 		# print(next_val)
 		# set value to the net
 		for i in range(node_num):
-			dg.node[i]['value'] = next_val[i]
+			dg.nodes[i]['value'] = next_val[i]
 
 		# if decide to ignore attractor,just continue and never mind if it goes into an attractor
 		if ignore_attractor == 'ignore_attractor':
@@ -237,7 +238,7 @@ def spread_prob(dg,DYN,step = 100):
 	# add initial value to data
 	origin_val = []
 	for i in range(node_num):
-		origin_val.append(dg.node[i]['value'])
+		origin_val.append(dg.nodes[i]['value'])
 	data.append(origin_val)
 
 	# control the circulates
@@ -255,7 +256,7 @@ def spread_prob(dg,DYN,step = 100):
 				# num for all neighbors
 				m = len(innodes[i])
 				for iter,val in enumerate(innodes[i]):
-					if dg.node[val]['value'] == 1:
+					if dg.nodes[val]['value'] == 1:
 						k += 1.
 				if random.random() < k / m:
 					next_val.append(1)
@@ -265,7 +266,7 @@ def spread_prob(dg,DYN,step = 100):
 		# print(next_val)
 		# set value to the net
 		for i in range(node_num):
-			dg.node[i]['value'] = next_val[i]
+			dg.nodes[i]['value'] = next_val[i]
 
 		# just add to data to record
 		data.append(next_val)
@@ -279,7 +280,7 @@ def hamming_distance(arr1,arr2):
 # init the net by some certain order,for instance:000 or 010
 def init_orderly(dg,series):
 	for i,val in enumerate(series):
-		dg.node[i]['value'] = val	
+		dg.nodes[i]['value'] = val	
 
 
 # ten2bin
@@ -359,11 +360,11 @@ def detail_phase_graph(p_graph):
 
 	# initial
 	for i in range(p_graph.number_of_nodes()):
-		p_graph.node[i]['eden'] = False
-		p_graph.node[i]['fixpoint'] = False
-		p_graph.node[i]['cycle'] = False
-		p_graph.node[i]['basin2point'] = False
-		p_graph.node[i]['basin2cycle'] = False
+		p_graph.nodes[i]['eden'] = False
+		p_graph.nodes[i]['fixpoint'] = False
+		p_graph.nodes[i]['cycle'] = False
+		p_graph.nodes[i]['basin2point'] = False
+		p_graph.nodes[i]['basin2cycle'] = False
 
 
 	# detect graden of eden state
@@ -374,12 +375,12 @@ def detail_phase_graph(p_graph):
 			if adjp[j][i] == 1 and i != j:
 				is_eden = False
 		if is_eden:
-			p_graph.node[i]['eden'] = True
+			p_graph.nodes[i]['eden'] = True
 
 	# detect fix point
 	for i in range(p_graph.number_of_nodes()):
 		if adjp[i][i] == 1:
-			p_graph.node[i]['fixpoint'] = True
+			p_graph.nodes[i]['fixpoint'] = True
 	# detect basin and cycle
 	for i in range(p_graph.number_of_nodes()):
 		stack = []
@@ -391,11 +392,11 @@ def detail_phase_graph(p_graph):
 			# push current node to stack
 			stack.append(curnode)
 			# if reach a fix point 
-			if p_graph.node[curnode]['fixpoint'] == True:
+			if p_graph.nodes[curnode]['fixpoint'] == True:
 				# each node in the stack is basin to fix point
 				for j in stack:
 					if j != curnode:
-						p_graph.node[j]['basin2point'] = True
+						p_graph.nodes[j]['basin2point'] = True
 					else:
 						break
 				go = False
@@ -406,10 +407,10 @@ def detail_phase_graph(p_graph):
 				for j in stack:
 					# basin to a cycle
 					if j != curnode and before:
-						p_graph.node[j]['basin2cycle'] = True
+						p_graph.nodes[j]['basin2cycle'] = True
 					# cycle
-					elif (j == curnode or not before) and p_graph.node[j]['fixpoint'] == False:
-						p_graph.node[j]['cycle'] = 'cycle'+str(i)
+					elif (j == curnode or not before) and p_graph.nodes[j]['fixpoint'] == False:
+						p_graph.nodes[j]['cycle'] = 'cycle'+str(i)
 					if j == curnode:
 						before = False
 				go = False
@@ -428,12 +429,12 @@ def exam_phase_graph(p_graph):
 	num_of_basin = 0
 
 	for i in range(p_graph.number_of_nodes()):
-		if p_graph.node[i]['fixpoint']:
+		if p_graph.nodes[i]['fixpoint']:
 			num_of_point += 1
-		if p_graph.node[i]['basin2point'] or p_graph.node[i]['basin2cycle']:
+		if p_graph.nodes[i]['basin2point'] or p_graph.nodes[i]['basin2cycle']:
 			num_of_basin += 1
-		if p_graph.node[i]['cycle'] != False:
-			k = p_graph.node[i]['cycle']
+		if p_graph.nodes[i]['cycle'] != False:
+			k = p_graph.nodes[i]['cycle']
 			if cycle.has_key(k):
 				cycle[k] += 1
 			else:
@@ -522,14 +523,14 @@ def distance_grow(dg,time):
 			continue
 		# init and spread with certain or prob dyn type
 		for i in range(N_Node):
-			dg.node[i]['value'] = state0[i]
+			dg.nodes[i]['value'] = state0[i]
 		if DYN_Type == 'table':
 			data0 = spread(dg,table,step = 20,ignore_attractor = 'ignore_attractor')
 		elif DYN_Type == 'prob':
 			data0 = spread_prob(dg,DYN,step=20)
 	
 		for i in range(N_Node):
-			dg.node[i]['value'] = state1[i]
+			dg.nodes[i]['value'] = state1[i]
 		if DYN_Type == 'table':
 			data1 = spread(dg,table,step = 20,ignore_attractor = 'ignore_attractor')
 		elif DYN_Type == 'prob':
@@ -583,6 +584,8 @@ def distance_grow(dg,time):
 	plt.plot(avg_change_far[:Draw_Grow_Step])
 	plt.xlabel('time')
 	plt.ylabel('hm dis from far')
+	if not os.path.exists(Store_Folder):
+		os.makedirs(Store_Folder)
 	plt.savefig(Store_Folder + 'mark-'+str(mark)+'-hm_distance_change-'+'n:'+str(N_Node)+'-k:'+str(Average_Degree)+'.png')
 
 
@@ -625,7 +628,7 @@ if Init_Way == 'all':
 	p_graph = draw_state_graph(dg,table)
 	detail_phase_graph(p_graph)
 	for i in range(p_graph.number_of_nodes()):
-		print(p_graph.node[i])
+		print(p_graph.nodes[i])
 	analyze_res = exam_phase_graph(p_graph)
 elif Init_Way == 'random':
 	# if you use random way to init , that means you cant depict every detail of the characteristic of phase graph
@@ -658,7 +661,7 @@ while len(has_explored) < Goal_Data_Num:
 	# init state
 	init_state = []
 	for j in range(N_Node):
-		init_state.append(dg.node[j]['value'])
+		init_state.append(dg.nodes[j]['value'])
 	# if this state has been explored
 	if init_state in has_explored:
 		continue
